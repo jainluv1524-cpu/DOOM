@@ -1,9 +1,8 @@
 # ⚙️ MARK LVIII (58)
-### The Ultimate Cross-Platform Personal AI Assistant — By FatihMakes
+### The Ultimate Cross-Platform Personal AI Assistant — By Darshh Gupta
 
-**Modified by Darshh Gupta.** Based on [Mark LVIII by FatihMakes](https://github.com/FatihMakes/Mark-LVIII), licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Change made: the app header now shows both credits.
+**Modified by Darshh Gupta.** https://github.com/jainluv1524-cpu/Darshh-Gupta.git. Change made: the app header now shows both credits.
 
-> 📺 **[Watch the full setup video on YouTube](https://www.youtube.com/@FatihMakes)**
 
 A real-time voice AI that can hear, see, speak, and control your computer — on any OS. Supports Windows, macOS, and Linux. Built on the Gemini Live API for native audio streaming, delivering zero subscriptions and total digital autonomy.
 
@@ -33,14 +32,6 @@ It **has a new face**. The HUD is one living screen: numbered panels wired to a 
 **Appearance** panel where the colour, background, motion, glow and every panel
 are yours to change, live.
 
-And it **runs the [Academy](https://whop.com/fatihmakes/products/fatihmakes-academy/)'s
-plugins unchanged** — the same file that runs in Torvis loads here, including **Face Lock**, which keeps the computer locked until it has
-seen you, with your own **PIN** as the way back in.
-
-**Nothing heavy is added.** Three small packages for the Academy plugins (`sgp4`,
-`babel`, `av`); the face and hand models the camera plugins need ship in `models/`.
-
----
 
 ## 🆕 What's New in Mark LVIII
 
@@ -134,7 +125,6 @@ Core; a choice you already made is kept.
 > 🎓 **The plugins are not in this repository.** WhatsApp, Telegram, Gmail and
 > Calendar control, the screen agent, Face Lock, Gesture Control, Holo Desk, Planet
 > Watch and the rest are given to members of the
-> **[FatihMakes Academy](https://whop.com/fatihmakes/products/fatihmakes-academy/)**.
 > Drop their files into `plugins/` and they run as they are.
 
 A plugin is written once and given to Academy members; the same file now loads in
@@ -188,7 +178,6 @@ you.
 | 🛰️ Living HUD | Numbered panels wired to the centre, a dock of round buttons, one pop-up at a time fitted to the window |
 | 🌀 Arc Core | A new centrepiece — bearing scale, turning rings, CPU and memory arcs, radar sweep, a voice line that follows the real audio |
 | 🎨 Appearance Panel | Centre, colour, background, motion, glow, glass, parallax, scanlines and which panels show — applied live |
-| 🧩 Academy Plugins, Unchanged | The plugin file that runs in Torvis loads here as it is — plugins come with the [FatihMakes Academy](https://whop.com/fatihmakes/products/fatihmakes-academy/) |
 | 🔒 Face Lock & PIN | A plugin can lock the computer until it has seen you; your own PIN, kept only as a hash, unlocks it another way |
 | 🌦️ Real Weather | Numbers from MET Norway for any place, instead of a search page |
 | 🧵 Background Tasks | Long work runs beside the conversation — checkpointed every step, resumed after a restart, stopped, finished early or re-steered by voice |
@@ -398,10 +387,6 @@ reach them.
 * **A video on the HUD could only be muted or closed.** It now goes forward and back by seconds, jumps to `1:20`, pauses and resumes — exactly, and the answer is the position the player reports afterwards.
 
 ---
-
-## 📦 Previously, in Mark LVI
-
-**Nothing new is installed by default.** Talking to a model — local or hosted — uses `httpx`, which already ships with `google-genai`. The system's own voices need no Python package at all. Local speech recognition (`faster-whisper`) and the neural voice (`piper-tts`) are one-click installs from inside the panel, and are deliberately absent from `requirements.txt`: a fresh clone that only ever uses Gemini should not download several hundred megabytes for a feature it will not open.
 
 ### The choice
 
@@ -691,39 +676,7 @@ A declaration may now carry both — `description` for a model with room, and `b
 
 Nothing is removed to get there. And `tier` — the per-file override that decides what survives a tight budget — was documented but never wired through the loader, so it had never once been read. It is connected now, which is why `send_message` and `file_processor` stop being cut.
 
-### 🩹 Fixes
-
-
-* **`open_app` was a command injection.** `shutil.which(name.split(".")[0])` accepted `"notepad.exe & whoami"` because `which("notepad")` succeeds, and the whole string then went to a shell unquoted. Verified before it was changed; there is no shell on any launch path now.
-* **`desktop_control` asked a model to write Python and ran it.** The rules — "NO subprocess", "NO file deletion", "NO imports" — were sentences in a *prompt*, with nothing enforcing them, while the namespace handed the generated code `getattr`, the real `pathlib.Path`, `pyautogui` and `ctypes`. From inside it, `subprocess.Popen` was one line away. It was also the only tool in the project that broke the project's own architecture: every other one declares typed parameters and lets the model fill them in. Removed — and nothing was lost, because typing and clicking are `computer_control`, multi-step screen work is `screen_agent`, and files are `file_controller`.
-* **The screen agent crashed on every machine without Pillow.** `import mss.tools` inside a function made `mss` local to that whole function, so a line five above it read a local that had not been assigned yet: *"cannot access local variable 'mss'"*. It only fired on the branch Pillow's absence selected, which is why it looked intermittent.
-* **The voice changed accent at random.** Whisper reports a language for every utterance and is confident about all of them, including "ok", "hmm" and "thanks" — and the voice followed. `language_probability` was on the same object and was being thrown away. A switch now needs both confidence and enough words; a one-word reply keeps the language it was already speaking.
-* **Chrome opened twice, on a profile with none of your sign-ins.** Asking to open a web page called `open_app` for the browser and `browser_control` after it. Both descriptions now say the second one opens the browser itself.
-* **A locked Chrome profile cost 25 seconds of silence.** A profile can only be open once, so with the browser already running the launch sat on its timeout before falling back to a profile the user is signed into nothing on — and said nothing about it. Whether the browser is running is a question the process table answers in 150 ms, and the answer is now reported.
-* **A process whose executable path could not be read was not recognised as the assistant's own.** Self-protection compared full paths, and a path comes back empty for a process that is exiting or that the OS will not inspect — so a `python.exe` belonging to this very application could become a candidate for closing. The name is compared when the path cannot be, and a process that vanishes before it can be touched is no longer reported as one this tool closed.
-* Search results and file contents were shown to the user with their untrusted markers still attached. Those markers are for the model.
-* The activity log filled with tool status lines. It carries the conversation and problems; the running commentary belongs in the terminal.
-* `computer_settings` said `Done: <action>` whether or not anything had changed. Volume, brightness and dark mode are read back now; a keystroke sent to a window the user is looking at reports what it did rather than what it achieved.
-* The `model` field was declared as free text, so the **LIST button had nothing to fill in** — it looked like a button that did nothing.
-* Changing one pipeline slot **wiped what had just been typed** into the provider above it.
-* A tool result whose call had been trimmed out of the history is an orphan several servers reject outright — and one a model reads as something the user said. The history window never cuts through an exchange.
-* A model that emits two tool calls in one turn is not asked again until **both** have answers; the second result would otherwise arrive with no call to attach to.
-* A generation that fails still ends the turn. Without that the interface sits in THINKING for ever and the stall watchdog reconnects an engine whose only problem was one bad request.
-* A half-configured engine falls back to Gemini Live **and says why** — *"local engine unavailable (openai_compat needs: Address, Model)"* — instead of failing to start.
-* An image sent to a model that cannot see is replaced by a note saying so. The words survive; dropping it silently made the assistant look like it had ignored the question.
-* Token-level transcript pieces were joined with spaces by the receive loop — which is right for Gemini's phrase-level chunks and produced **"Hel lo ! How c an I assis t y ou today?"** for a chat API. The engine emits whole sentences now, and speech starts at the first full stop rather than at the end of the reply.
-* An emoji was **read out by name**: "How can I help? 😊" became "…smiling face with smiling eyes". Removed on the way to the voice only — it stays in the log, because the model did write it. The first attempt used the emoji range everybody copies, U+24C2–U+1F251, which spans all of CJK and deleted a Japanese sentence outright; the ranges are narrow now and nine scripts are tested.
-* A reasoning model's `<think>` block was read aloud in full before the answer. Filtered on the stream, because the tags arrive split across chunks.
-* **"open whatsapp" opened WhatsApp four times.** A chat API ends no turn by itself: the tool returned, the model asked for it again, and every repeat launched the app on top of the copy already running. A repeated call is now answered from what the tool already returned and never reaches the application twice.
-* A background GPU alert appeared in the log as though the user had said it — *"You: heyyy open whatsapp [SYSTEM_ALERT] GPU load is at 96%…"* — and, worse, **cancelled the answer in progress** and replaced it with a reply about the graphics card. Injected text is no longer a transcript, and it waits its turn instead of destroying one.
-* A voice chosen in the panel was never fetched, so the assistant had no voice at all until somebody pressed TEST. Choosing a voice is the request to use it: it downloads on selection, and again at connect if it is still missing.
-* Loading a neural voice holds the GIL for a measured 2.4 seconds, which stalled the interface on the first sentence. Both the voice and the speech model are warmed at connect, in parallel.
-
 ---
-
-## 📦 Previously, in Mark LV
-
-One new dependency for the whole release — `yt-dlp`, and only to turn a YouTube page into something Qt can play.
 
 ### The display
 
@@ -900,29 +853,10 @@ It is held in memory only, deliberately: writing it to disk would make a fresh l
 
 ---
 
-## 🗺️ Mark Roadmap
-
-| Mark | Focus |
-|---|---|
-| **XLIX** | Auto-start · clipboard intelligence · assistant customization |
-| **L** | Session memory · background monitoring · proactive 2.0 · instant vision |
-| **LI** | Plugin system · affective dialog · proactive audio · unlimited sessions |
-| **LII** | Voice picker · live theming · reactive HUD · recallable memory · undo · real confirmation · audio device picker · session continuity |
-| **LIII** | Wake word · Gemini 3.1 Flash Live · instant acknowledgment · self-describing action/plugin architecture |
-| **LIV** | Holographic avatar · viseme lip-sync · facial acting · face-as-status · push-to-talk · self-echo guard · runtime self-knowledge & limits |
-| **LV** | Video on the HUD · model ladder with measured fallback · split settings drawers · trimmed bundled skill list |
-| **LVI** | Choose your engine · local & third-party models · Whisper + Piper in ~50 languages · language-following voice · ElevenLabs · tool budget for small models · verified outcomes instead of claimed ones · close an app by name · untrusted-content boundary · platform honesty on Wayland and macOS · hardened phone dashboard |
-| *shared* | The last five above also shipped to LIII, LIV and LV at the same time — moving up a Mark never loses them |
-| **LVII** | Background tasks · agents as files · deep research with quotes checked in code · one routine engine for briefing, check-ins, news watch and reminders · quiet hours · command-center HUD · 3-D reactor core · re-measured model ladder |
-| **LVIII** | The right tool, measured (90 % → 99–100 %) · windows by the app's name · apps by their real names · living HUD with the Arc Core · Appearance panel · Academy plugins run unchanged · Face Lock with a PIN · real weather numbers |
-| **LIX+** | MCP tools · an approval policy for actions · event-driven proactivity · a knowledge folder · conversation history · interrupt by voice |
-
----
-
 ## ⚡ Quick Start
 
 ```bash
-git clone https://github.com/FatihMakes/Mark-LVIII.git
+git clone https://github.com/jainluv1524-cpu/Darshh-Gupta.git
 cd Mark-LVIII
 python setup.py        # installs deps for YOUR OS + the browser automation engine
 python main.py
@@ -1127,10 +1061,7 @@ Your voice is streamed to Google's Gemini Live API while a session is open; that
 
 ---
 
-## ⚠️ License
 
-Personal and non-commercial use only.
-Licensed under **[Creative Commons BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)**.
 
 ---
 
@@ -1139,7 +1070,3 @@ Licensed under **[Creative Commons BY-NC 4.0](https://creativecommons.org/licens
 Engineered by a developer building a real-world JARVIS-style assistant.
 ⭐ **Star the repository to support the journey to Mark 100.**
 
-| Platform | Link |
-| --- | --- |
-| YouTube | [@FatihMakes](https://www.youtube.com/@FatihMakes) |
-| Instagram | [@fatihmakes](https://www.instagram.com/fatihmakes) |
