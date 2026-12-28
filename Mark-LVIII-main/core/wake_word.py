@@ -1,5 +1,5 @@
 """
-Local wake-word detection for JARVIS ("Hey Jarvis").
+Local wake-word detection for DOOM ("Hey Doom").
 
 Design goals:
   • ZERO cost when the feature is off — openwakeword is imported ONLY inside
@@ -13,7 +13,9 @@ Design goals:
     network call except the one-time model download the user triggers from the UI.
 
 openwakeword ships small ONNX models (a few MB each) and runs comfortably on a
-CPU. The pretrained wake phrase used here is "Hey Jarvis".
+CPU. The configured wake phrase here is "Hey Doom". Because openwakeword does
+not ship a pretrained "hey_doom" model, place your custom model file at
+models/wake/hey_doom.onnx (or .tflite).
 """
 from __future__ import annotations
 
@@ -24,12 +26,36 @@ import threading
 from pathlib import Path
 from typing import Callable
 
-# Pretrained openwakeword model that listens for "Hey Jarvis".
-WAKE_MODEL = "hey_jarvis"
+# Configured wake phrase and model name for "Hey Doom".
+WAKE_PHRASE = "Hey Doom"
+WAKE_MODEL = "hey_doom"
+CUSTOM_WAKE_DIR = Path(__file__).resolve().parent.parent / "models" / "wake"
 # Score in [0,1]; above this counts as a detection. Tunable per environment.
 DEFAULT_THRESHOLD = 0.5
 # Mic frames arrive at 16 kHz int16; this is just the detector's input rate.
 SAMPLE_RATE = 16000
+
+
+def _find_custom_model() -> Path | None:
+    """Return path to a local custom hey_doom model if present."""
+    for folder in (CUSTOM_WAKE_DIR,):
+        if not folder.is_dir():
+            continue
+        for ext in ("*.onnx", "*.tflite"):
+            hits = sorted(folder.glob(f"{WAKE_MODEL}{ext}"))
+            if hits:
+                return hits[0]
+    try:
+        import openwakeword
+        models_dir = Path(openwakeword.__file__).resolve().parent / "resources" / "models"
+        if models_dir.is_dir():
+            for ext in ("*.onnx", "*.tflite"):
+                hits = sorted(models_dir.glob(f"{WAKE_MODEL}{ext}"))
+                if hits:
+                    return hits[0]
+    except Exception:
+        pass
+    return None
 
 
 def is_installed() -> bool:
@@ -56,8 +82,7 @@ def is_ready() -> bool:
         models_dir = Path(openwakeword.__file__).resolve().parent / "resources" / "models"
         if not models_dir.is_dir():
             return False
-        has_wake = (any(models_dir.glob(f"{WAKE_MODEL}*.onnx"))
-                    or any(models_dir.glob(f"{WAKE_MODEL}*.tflite")))
+        has_wake = _find_custom_model() is not None
         has_mel = (any(models_dir.glob("melspectrogram*.onnx"))
                    or any(models_dir.glob("melspectrogram*.tflite")))
         has_emb = (any(models_dir.glob("embedding_model*.onnx"))
@@ -86,22 +111,19 @@ def install_and_download(logger: Callable[[str], None] = print,
             if r.returncode != 0:
                 tail = (r.stderr or r.stdout or "").strip().splitlines()[-1:] or [""]
                 return False, f"pip install failed: {tail[0][:160]}"
-        # Download the pretrained melspectrogram/embedding + wake models.
-        logger("Wake word: downloading models…")
-        _tell("Wake word: downloading models…")
-        try:
-            import openwakeword.utils as _u
-            try:
-                _u.download_models([WAKE_MODEL])
-            except TypeError:
-                _u.download_models()   # older signature downloads the default set
-        except Exception as e:
-            return False, f"model download failed: {e}"
-
+        # Download the base melspectrogram/embedding models if openwakeword is installed.
+        logger("Wake word: checking models…")
+        _tell("Wake word: checking models…")
+        if _find_custom_model() is None:
+            CUSTOM_WAKE_DIR.mkdir(parents=True, exist_ok=True)
+            msg = (f"Custom wake model '{WAKE_MODEL}.onnx' not found. "
+                   f"Place it in {CUSTOM_WAKE_DIR} to enable '{WAKE_PHRASE}'.")
+            logger(f"Wake word: {msg}")
+            return False, msg
         if not is_ready():
             return False, "installed, but the wake model could not be loaded."
         logger("Wake word: ready.")
-        return True, "Wake word installed and ready."
+        return True, f"Wake word '{WAKE_PHRASE}' ready."
     except Exception as e:
         return False, f"setup error: {e}"
 
@@ -135,9 +157,19 @@ class WakeWordDetector:
         Safe to call again — a no-op if already running. Never raises."""
         if self._running:
             return True
+        model_path = _find_custom_model()
+        if model_path is None:
+            self._logger(
+                f"Wake word: '{WAKE_MODEL}.onnx' not found in {CUSTOM_WAKE_DIR}."
+            )
+            self._notify(
+                f"'{WAKE_PHRASE}' model not found in models/wake/ — use the WAKE NOW button."
+            )
+            self._model = None
+            return False
         try:
             from openwakeword.model import Model
-            self._model = Model(wakeword_models=[WAKE_MODEL], inference_framework="onnx")
+            self._model = Model(wakeword_models=[str(model_path)], inference_framework="onnx")
         except Exception as e:
             self._logger(f"Wake word: could not load model — {e}")
             self._notify("Wake word unavailable — use the WAKE NOW button.")
@@ -147,7 +179,7 @@ class WakeWordDetector:
         self._ready = True
         self._thread = threading.Thread(target=self._loop, daemon=True, name="WakeWordThread")
         self._thread.start()
-        self._logger("Wake word: listening for 'Hey Jarvis'.")
+        self._logger(f"Wake word: listening for '{WAKE_PHRASE}'.")
         return True
 
     def stop(self) -> None:
@@ -207,9 +239,9 @@ class WakeWordDetector:
                 scores = self._model.predict(np.asarray(frame, dtype=np.int16))
                 score = 0.0
                 if isinstance(scores, dict):
-                    # match the jarvis model regardless of exact key suffix
+                    # match the doom model regardless of exact key suffix
                     for k, v in scores.items():
-                        if "jarvis" in k.lower():
+                        if "doom" in k.lower():
                             score = max(score, float(v))
                     if score == 0.0 and scores:
                         score = max(float(v) for v in scores.values())

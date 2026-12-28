@@ -907,11 +907,11 @@ message the user sends you directly can use it.
 """
 
 def build_system_prompt(decls: list) -> str:
-    from memory.config_manager import load_api_keys
+    from memory.config_manager import get_assistant_name, load_api_keys
     from memory.memory_manager import format_memory_for_prompt, load_memory
 
     cfg = load_api_keys()
-    name = (cfg.get("assistant_name") or "JARVIS").strip() or "JARVIS"
+    name = get_assistant_name()
     user = (cfg.get("user_name") or "").strip()
     try:
         template = (BASE_DIR / "core" / "prompt.txt").read_text(encoding="utf-8")
@@ -2518,7 +2518,7 @@ class Runtime:
         from memory.config_manager import _patch_config, get_plugin_config, save_plugin_config
 
         s = body.get("settings") or {}
-        patch = {k: str(s[k]).strip() for k in ("assistant_name", "user_name", "gemini_api_key")
+        patch = {k: str(s[k]).strip() for k in ("user_name", "gemini_api_key")
                  if str(s.get(k) or "").strip()}
         if patch:
             _patch_config(**patch)

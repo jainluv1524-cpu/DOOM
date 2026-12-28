@@ -121,9 +121,13 @@ def is_configured() -> bool:
     return bool(key and len(key) > 15)
 
 
+ASSISTANT_NAME = "DOOM"
+WAKE_PHRASE    = "Hey Doom"
+
+
 def get_assistant_name() -> str:
-    """Return the configured assistant name, or 'JARVIS' if not set."""
-    return load_api_keys().get("assistant_name", "JARVIS") or "JARVIS"
+    """Return the fixed assistant name ('DOOM')."""
+    return ASSISTANT_NAME
 
 
 def get_user_name() -> str:
@@ -133,10 +137,10 @@ def get_user_name() -> str:
 
 @_locked
 def save_assistant_config(assistant_name: str, user_name: str) -> None:
-    """Persist assistant name and user name to config."""
+    """Persist user name to config while keeping assistant name fixed to 'DOOM'."""
     ensure_config_dir()
     data = _read_for_write()
-    data["assistant_name"] = assistant_name.strip() or "JARVIS"
+    data["assistant_name"] = ASSISTANT_NAME
     data["user_name"] = user_name.strip()
     _write_config(data)
 
@@ -167,7 +171,7 @@ def save_voice(voice_name: str) -> None:
 
 
 def get_wake_word_enabled() -> bool:
-    """Whether local wake-word gating is on (assistant sleeps until 'Hey Jarvis')."""
+    """Whether local wake-word gating is on (assistant sleeps until 'Hey Doom')."""
     return load_api_keys().get("wake_word_enabled", False)
 
 
@@ -369,6 +373,8 @@ def _patch_config(**fields) -> None:
 def update_config(**fields) -> None:
     """Set one or more top-level settings, leaving every other one as it is.
     For code outside this file that used to rewrite api_keys.json itself."""
+    if "assistant_name" in fields:
+        fields["assistant_name"] = ASSISTANT_NAME
     _patch_config(**fields)
 
 
