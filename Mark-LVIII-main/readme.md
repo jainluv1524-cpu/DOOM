@@ -106,10 +106,4 @@ All credentials, TLS certificates, OAuth tokens, and personal memory files are s
 
 ---
 
-## ⚠️ License & Attribution
 
-This project is shared for **personal and non-commercial use only** under **[Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/)**.
-
-- Original project: [Mark LVIII by FatihMakes](https://github.com/FatihMakes/Mark-LVIII)
-- Prior modifications: Darshh Gupta
-- Changes in this fork are documented in **Modifications in This Build** above.
