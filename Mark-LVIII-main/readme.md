@@ -2,8 +2,6 @@
 
 A cross-platform, real-time voice AI assistant for **Windows, macOS, and Linux** — customized from **Mark LVIII** to run with a fixed **DOOM** identity, maximized command-center HUD, and **`"Hey Doom"`** wake-word configuration.
 
-> **Attribution & License:** Based on [Mark LVIII by FatihMakes](https://github.com/FatihMakes/Mark-LVIII) (with previous modifications by Darshh Gupta), licensed under **[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)** (personal / non-commercial use only). See `LICENSE` for full terms.
-
 ---
 
 ## ✨ Key Features
